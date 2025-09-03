@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subir Formatos - Residencias TESOEM</title>
+  <link rel="stylesheet" href="panel.css" />
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.3.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.3.1/firebase-storage.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.3.1/firebase-firestore.js"></script>
+</head>
+<body>
+  <h1>Subir Formatos de Residencia</h1>
+
+  <form id="uploadForm">
+    <label for="profesor">Selecciona tu nombre:</label>
+    <select id="profesor" required>
+      <option value="">-- Selecciona --</option>
+      <option value="prof1">Gerardo Nava Hernández</option>
+      <option value="prof2">Juan Fernando Tenorio Galván</option>
+      <option value="prof3">Víctor Hugo De la O Martínez</option>
+      <option value="prof4">Juan de Jesús Martínez Ibarra</option>
+      <option value="prof5">Albertossi Landeros Rojas</option>
+      <option value="prof6">Luis Ignacio Sandoval Páez</option>
+      <option value="prof7">Juan González González</option>
+      <option value="prof8">Anayeli Magalí Ortiz Martínez</option>
+      <option value="prof9">Yolanda Castro Modesto</option>
+      <option value="prof10">Magaly González Mota</option>
+      <option value="prof11">William César Sánchez Sánchez</option>
+      <option value="prof12">Jesús Vázquez Castillo</option>
+      <option value="prof13">Alma Alejandra Aguilar Rodríguez</option>
+      <option value="prof14">Antonio Martínez Gil</option>
+      <option value="prof15">Pedro Abel Rojas Rivera</option>
+    </select>
+
+    <label for="archivo">Selecciona el archivo (PDF o imagen):</label>
+    <input type="file" id="archivo" accept=".pdf,.jpg,.jpeg,.png" required />
+
+    <button type="submit">Subir archivo</button>
+    <p id="mensaje" class="alert"></p>
+  </form>
+
+  <!-- Firebase Config -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCWKFY7rhhNA3b69MZvV60DlYlyZeHdnjk",
+      authDomain: "residenciastesoem.firebaseapp.com",
+      projectId: "residenciastesoem",
+      storageBucket: "residenciastesoem.firebasestorage.app",
+      messagingSenderId: "972368082212",
+      appId: "1:972368082212:web:0dc932561240f65d272fb1",
+      measurementId: "G-FN8GMPLVBT"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const storage = firebase.storage();
+    const db = firebase.firestore();
+  </script>
+
+  <!-- Subida y registro -->
+  <script>
+    document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      const profesor = document.getElementById('profesor').value;
+      const archivo = document.getElementById('archivo').files[0];
+      const mensaje = document.getElementById('mensaje');
+
+      if (!profesor || !archivo) {
+        mensaje.textContent = "Por favor selecciona un profesor y un archivo.";
+        return;
+      }
+
+      try {
+        const ruta = `formatos/${profesor}/${archivo.name}`;
+        const archivoRef = storage.ref(ruta);
+        await archivoRef.put(archivo);
+        const url = await archivoRef.getDownloadURL();
+
+        const tipo = archivo.type.startsWith("image/") ? "imagenUrl" : "pdfUrl";
+
+        await db.collection("formatos").doc(profesor).set({
+          [tipo]: url,
+          timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        mensaje.textContent = "Archivo subido correctamente.";
+        mensaje.style.color = "green";
+      } catch (error) {
+        console.error("Error al subir:", error);
+        mensaje.textContent = "Error al subir el archivo.";
+        mensaje.style.color = "red";
+      }
+    });
+  </script>
+</body>
+</html>
